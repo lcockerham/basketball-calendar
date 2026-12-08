@@ -26,8 +26,8 @@ Built with Claude Code as an assistant. It's a personal tool, written for my own
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/lcockerham/UK_Games_To_Cal.git
-   cd UK_Games_To_Cal
+   git clone https://github.com/lcockerham/basketball-calendar.git
+   cd basketball-calendar
    ```
 
 2. Install required packages:
@@ -159,7 +159,7 @@ make lint-fix
 ### Project Structure
 
 ```
-UK_Games_To_Cal/
+basketball-calendar/
 ├── main.py                 # UK Basketball schedule fetcher/parser
 ├── eku_main.py             # EKU Basketball schedule fetcher/parser (home games)
 ├── calendar_common.py      # Shared config/auth/season helpers

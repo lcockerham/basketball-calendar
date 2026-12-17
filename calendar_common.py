@@ -68,34 +68,6 @@ def get_calendar_service():
     return build('calendar', 'v3', credentials=creds)
 
 
-def does_event_exist(service, event_summary, event_start):
-    """Check if an event already exists in the calendar."""
-    time_min = (event_start - timedelta(minutes=1)).isoformat() + 'Z'
-    time_max = (event_start + timedelta(minutes=1)).isoformat() + 'Z'
-
-    try:
-        events_result = service.events().list(
-            calendarId='primary',
-            timeMin=time_min,
-            timeMax=time_max,
-            q=event_summary,
-            singleEvents=True,
-            orderBy='startTime'
-        ).execute()
-
-        events = events_result.get('items', [])
-
-        for event in events:
-            if event['summary'] == event_summary:
-                return True
-
-        return False
-
-    except Exception as e:
-        print(f"Error checking for existing event: {str(e)}")
-        return False
-
-
 def find_event_on_date(service, event_summary, event_date):
     """Return the event titled event_summary on event_date (all-day or timed), or None.
 

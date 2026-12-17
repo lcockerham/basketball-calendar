@@ -110,7 +110,6 @@ This automatically filters for home games only - no configuration needed.
 ### calendar_common.py
 Shared helpers used by both scripts:
 - `load_config()` / `get_credentials()` / `get_calendar_service()`: config and OAuth2 handling
-- `does_event_exist()`: duplicate-event check
 - `find_event_on_date()`: returns the event with a given title on a given date (all-day or timed), or `None`, so an all-day TBA placeholder is found once the game gets a real time
 - `resolve_game_year()`: turns a month/day with no year into a full date, picking the earliest one that isn't more than 120 days in the past, so no season year needs to be hardcoded
 
@@ -125,7 +124,7 @@ Fetches the live UK Basketball schedule and creates calendar events. Features:
 Fetches the live EKU Basketball schedule (JSON-LD) and creates calendar events for HOME games only. Features:
 - Automatically filters for games at Baptist Health Arena in Richmond, Ky.
 - Adds attendees to calendar invites
-- Prevents duplicate events
+- Updates existing events in place on a re-run instead of creating duplicates
 - TBA games (JSON-LD games with no time component) become all-day events
 
 ## Notes
@@ -150,6 +149,13 @@ make lint
 python -m pylint main.py eku_main.py calendar_common.py
 ```
 
+### Tests
+
+```bash
+# Uses a fake calendar service, so no Google account or config.json is needed
+python -m unittest
+```
+
 ### Auto-fix Common Issues
 
 ```bash
@@ -164,6 +170,7 @@ basketball-calendar/
 ├── main.py                 # UK Basketball schedule fetcher/parser
 ├── eku_main.py             # EKU Basketball schedule fetcher/parser (home games)
 ├── calendar_common.py      # Shared config/auth/season helpers
+├── test_eku_main.py        # Re-run checks for eku_main.py (fake calendar, no Google calls)
 ├── config.json.example     # Configuration template
 ├── config.json              # Your config (not in git)
 ├── requirements.txt        # Python dependencies

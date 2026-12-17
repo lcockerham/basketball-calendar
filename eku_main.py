@@ -5,7 +5,7 @@ from datetime import datetime, time, timedelta
 import requests
 from bs4 import BeautifulSoup
 
-from calendar_common import REQUEST_HEADERS, does_event_exist, get_calendar_service, load_config
+from calendar_common import REQUEST_HEADERS, find_event_on_date, get_calendar_service, load_config
 
 SCHEDULE_URL = 'https://ekusports.com/sports/mens-basketball/schedule/'
 
@@ -95,10 +95,16 @@ def create_calendar_events(games):
     for game in games:
         try:
             event, event_summary = build_event_body(game, attendee_emails)
-            check_time = game['datetime'] or datetime.combine(game['date'], datetime.min.time())
+            existing = find_event_on_date(service, event_summary, game['date'])
 
-            if does_event_exist(service, event_summary, check_time):
-                print(f"Skipping existing event: {event_summary}")
+            if existing:
+                # Refresh time/location in place so TBA placeholders become timed
+                # events. Attendees are left alone so existing RSVPs are kept.
+                for field in ('start', 'end', 'description', 'location'):
+                    existing[field] = event[field]
+                service.events().update(calendarId='primary', eventId=existing['id'],
+                                        body=existing, sendUpdates='none').execute()
+                print(f"Updated existing event: {event_summary}")
                 continue
 
             service.events().insert(calendarId='primary', body=event, sendUpdates='all').execute()

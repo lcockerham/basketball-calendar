@@ -111,7 +111,8 @@ This automatically filters for home games only - no configuration needed.
 Shared helpers used by both scripts:
 - `load_config()` / `get_credentials()` / `get_calendar_service()`: config and OAuth2 handling
 - `does_event_exist()`: duplicate-event check
-- `get_season_years()`: figures out which season (start year/end year) "now" belongs to, so nothing needs to be hardcoded and manually bumped every year
+- `find_event_on_date()`: returns the event with a given title on a given date (all-day or timed), or `None`, so an all-day TBA placeholder is found once the game gets a real time
+- `resolve_game_year()`: turns a month/day with no year into a full date, picking the earliest one that isn't more than 120 days in the past, so no season year needs to be hardcoded
 
 ### main.py
 Fetches the live UK Basketball schedule and creates calendar events. Features:

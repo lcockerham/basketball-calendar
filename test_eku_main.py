@@ -15,6 +15,15 @@ def to_datetime(field):
     return datetime.fromisoformat(field['dateTime']).replace(tzinfo=CALENDAR_TIMEZONE)
 
 
+def as_returned_by_google(event):
+    """Copy an event with dateTime fields carrying a UTC offset, as Google returns them."""
+    event = copy.deepcopy(event)
+    for field in (event['start'], event['end']):
+        if 'dateTime' in field:
+            field['dateTime'] = to_datetime(field).isoformat()
+    return event
+
+
 class FakeCalendar:
     """Stands in for both the Calendar service and its events() resource."""
 
@@ -35,7 +44,7 @@ class FakeCalendar:
         for event in self.stored.values():
             overlaps = to_datetime(event['start']) < time_max and to_datetime(event['end']) > time_min
             if overlaps and kwargs['q'] in event['summary']:
-                items.append(copy.deepcopy(event))
+                items.append(as_returned_by_google(event))
         return self._request({'items': items})
 
     def insert(self, **kwargs):
@@ -91,17 +100,44 @@ class CreateCalendarEventsTest(unittest.TestCase):
         self.assertEqual(self.calendar.updates, [])
         self.assertEqual(self.only_event()['start']['dateTime'], '2026-11-10T19:00:00')
 
-    def test_rerun_updates_in_place_and_keeps_rsvps(self):
+    def sent_updates(self):
+        """Return the sendUpdates value of each update call."""
+        return [call['sendUpdates'] for call in self.calendar.updates]
+
+    def test_unchanged_rerun_keeps_rsvps_and_emails_nobody(self):
         """A second run with a 7:00 PM Eastern game inserts nothing and emails nobody."""
         eku_main.create_calendar_events([make_game(hour=19)])
         rsvps = [{'email': 'fan@example.com', 'responseStatus': 'accepted'}]
         self.only_event()['attendees'] = copy.deepcopy(rsvps)
 
-        eku_main.create_calendar_events([make_game(hour=19, location='New Arena')])
+        eku_main.create_calendar_events([make_game(hour=19)])
 
         self.assertEqual(len(self.calendar.inserts), 1)
-        self.assertEqual([call['sendUpdates'] for call in self.calendar.updates], ['none'])
+        self.assertEqual(self.sent_updates(), ['none'])
         self.assertEqual(self.only_event()['attendees'], rsvps)
+
+    def test_unchanged_tba_rerun_emails_nobody(self):
+        """A second run while the time is still TBA emails nobody."""
+        eku_main.create_calendar_events([make_game()])
+        eku_main.create_calendar_events([make_game()])
+
+        self.assertEqual(len(self.calendar.inserts), 1)
+        self.assertEqual(self.sent_updates(), ['none'])
+
+    def test_time_change_notifies_attendees(self):
+        """Moving a game to another time emails attendees once."""
+        for hour in (19, 18, 18):
+            eku_main.create_calendar_events([make_game(hour=hour)])
+
+        self.assertEqual(len(self.calendar.inserts), 1)
+        self.assertEqual(self.sent_updates(), ['all', 'none'])
+
+    def test_location_change_notifies_attendees(self):
+        """Moving a game to another venue emails attendees."""
+        eku_main.create_calendar_events([make_game(hour=19)])
+        eku_main.create_calendar_events([make_game(hour=19, location='New Arena')])
+
+        self.assertEqual(self.sent_updates(), ['all'])
         self.assertEqual(self.only_event()['location'], 'New Arena')
 
     def test_tba_event_becomes_timed(self):
@@ -112,6 +148,7 @@ class CreateCalendarEventsTest(unittest.TestCase):
         eku_main.create_calendar_events([make_game(hour=19)])
 
         self.assertEqual(len(self.calendar.inserts), 1)
+        self.assertEqual(self.sent_updates(), ['all'])
         event = self.only_event()
         self.assertEqual(event['start'], {'dateTime': '2026-11-10T19:00:00', 'timeZone': 'America/New_York'})
         self.assertEqual(event['end'], {'dateTime': '2026-11-10T21:00:00', 'timeZone': 'America/New_York'})

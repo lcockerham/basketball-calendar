@@ -124,7 +124,7 @@ Fetches the live UK Basketball schedule and creates calendar events. Features:
 Fetches the live EKU Basketball schedule (JSON-LD) and creates calendar events for HOME games only. Features:
 - Automatically filters for games at Baptist Health Arena in Richmond, Ky.
 - Adds attendees to calendar invites
-- Updates existing events in place on a re-run instead of creating duplicates
+- Updates existing events in place on a re-run instead of creating duplicates, emailing attendees only if the time or location changed
 - TBA games (JSON-LD games with no time component) become all-day events
 
 ## Notes

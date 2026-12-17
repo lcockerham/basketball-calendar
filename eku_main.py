@@ -5,7 +5,8 @@ from datetime import datetime, time, timedelta
 import requests
 from bs4 import BeautifulSoup
 
-from calendar_common import REQUEST_HEADERS, find_event_on_date, get_calendar_service, load_config
+from calendar_common import (CALENDAR_TIMEZONE, REQUEST_HEADERS, find_event_on_date,
+                              get_calendar_service, load_config)
 
 SCHEDULE_URL = 'https://ekusports.com/sports/mens-basketball/schedule/'
 
@@ -85,6 +86,25 @@ def build_event_body(game, attendee_emails):
     return event, event_summary
 
 
+def comparable_time(field):
+    """Return an event's start/end field as a value that can be compared for equality.
+
+    Google returns dateTime with a UTC offset while build_event_body() sends it
+    without one, so comparing the raw fields would always report a change.
+    """
+    if 'dateTime' not in field:
+        return field.get('date')
+    moment = datetime.fromisoformat(field['dateTime'])
+    return moment if moment.tzinfo else moment.replace(tzinfo=CALENDAR_TIMEZONE)
+
+
+def time_or_location_changed(existing, event):
+    """Check if a game's time or location differs from the event already on the calendar."""
+    return (existing.get('location') != event['location']
+            or any(comparable_time(existing[field]) != comparable_time(event[field])
+                   for field in ('start', 'end')))
+
+
 def create_calendar_events(games):
     """Creates Google Calendar events for each home game."""
     config = load_config()
@@ -99,11 +119,13 @@ def create_calendar_events(games):
 
             if existing:
                 # Refresh time/location in place so TBA placeholders become timed
-                # events. Attendees are left alone so existing RSVPs are kept.
+                # events. Attendees are left alone so existing RSVPs are kept, and
+                # are only emailed when the time or location actually changed.
+                send_updates = 'all' if time_or_location_changed(existing, event) else 'none'
                 for field in ('start', 'end', 'description', 'location'):
                     existing[field] = event[field]
                 service.events().update(calendarId='primary', eventId=existing['id'],
-                                        body=existing, sendUpdates='none').execute()
+                                        body=existing, sendUpdates=send_updates).execute()
                 print(f"Updated existing event: {event_summary}")
                 continue
 

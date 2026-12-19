@@ -4,6 +4,15 @@ This project contains Python scripts to automatically import basketball game sch
 
 Built with Claude Code as an assistant. It's a personal tool, written for my own calendar, so expect rough edges if you adapt it.
 
+## Goals
+
+This repo is where the Kentucky Wildcats and Eastern Kentucky Colonels basketball schedules get turned into Google Calendar events for my own calendar.
+
+- **Put the games on the calendar.** Fetch each schedule live from the team's athletics site and create events with invites for the attendees in `config.json`.
+- **No yearly upkeep.** The season is worked out from today's date, so a re-run in a later year picks up the next season without editing any dates.
+- **Safe to re-run.** A re-run updates existing events in place instead of creating duplicates, and a TBA game's all-day placeholder becomes a timed event once its time is announced.
+- **Not here:** EKU away games (`eku_main.py` adds home games only), or your `config.json`, Google client secret and `token.pickle`, which stay on your machine and out of git.
+
 ## Features
 
 - **UK Basketball (main.py)**: Fetches the Kentucky Basketball schedule live from ukathletics.com

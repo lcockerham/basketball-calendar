@@ -127,6 +127,7 @@ Fetches the live UK Basketball schedule and creates calendar events. Features:
 - Automatically scoped to the current/upcoming season
 - Skips completed games based on score patterns
 - Adds attendees to calendar invites
+- Updates existing events in place on a re-run instead of creating duplicates, without emailing attendees (their RSVPs are kept)
 - TBA games become all-day events; timed games become normal 2-hour events
 
 ### eku_main.py
